@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GNSS-METEO Engine | Ashta ground station</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f3;--card:#fff;--ink:#0e2a32;--mute:#5b727a;--line:#d5dfdc;--pwv:#1d5fd6;--rain:#c2570c;--ok:#0f766e;--bad:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a1f;--card:#12272e;--ink:#e6f0ee;--mute:#93aab0;--line:#24404a;--pwv:#6ea2ff;--rain:#ff9a4d;--ok:#4fd1b8;--bad:#ff7b6e}}
+:root[data-theme="dark"]{--bg:#0b1a1f;--card:#12272e;--ink:#e6f0ee;--mute:#93aab0;--line:#24404a;--pwv:#6ea2ff;--rain:#ff9a4d;--ok:#4fd1b8;--bad:#ff7b6e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Public Sans",system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,.big{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
+h1{font-size:26px}h2{font-size:19px;margin:0 0 10px}
+.sub{color:var(--mute);margin:2px 0 16px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+nav button,.btn,select{font:600 14px "Public Sans",sans-serif;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;cursor:pointer}
+nav button[aria-selected="true"],.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pwv);outline-offset:2px}
+.alert{border-left:6px solid var(--ok);background:var(--card);padding:14px 16px;border-radius:8px;margin-bottom:14px}
+.alert.r{border-color:var(--rain)}.alert b{font-size:18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.c .l{color:var(--mute);font-size:13px}.big{font-size:30px;font-variant-numeric:tabular-nums}.c small{color:var(--mute)}
+canvas{width:100%;height:230px;display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input[type=number]{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:26px;text-align:center;background:var(--card);margin-bottom:12px}
+.drop.on{border-color:var(--pwv)}
+.tw{overflow-x:auto;max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--card)}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.rw td{color:var(--rain);font-weight:600}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13px}
+.leg span{display:inline-block;margin-right:14px;font-size:13px;color:var(--mute)}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.note{color:var(--mute);font-size:13px}.err{color:var(--bad);font-weight:600}
+[hidden]{display:none!important}
+.hero{position:relative;overflow:hidden;border-radius:12px;margin-bottom:14px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:20px 22px;color:#fff;background:linear-gradient(120deg,#0b2b3a,#14507a,#0f766e);background-size:220% 220%;animation:flow 16s ease infinite}
+.hero.r{background-image:linear-gradient(120deg,#17202b,#2a3f66,#6b3d12)}.hero>*{position:relative}
+.hero .alert{background:none;border:0;padding:0;margin:0;flex:1 1 240px;color:#fff}.hero .alert b{font:600 26px Fraunces,Georgia,serif}
+#rn{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none}#sky{width:140px;height:140px}
+#roc{height:260px}.cmg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmx{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}.cmx b{display:block;font:600 26px Fraunces,serif}.cmx.bad b{color:var(--bad)}.cmx span{font-size:12px;color:var(--mute)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ok);vertical-align:middle;animation:pulse 1.6s infinite}
+section:not([hidden]){animation:fade .4s}#sm>.c,#vl>.c,#co>.c{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}.c{transition:transform .2s,box-shadow .2s}.c:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+@keyframes flow{50%{background-position:100% 50%}}@keyframes pulse{0%{box-shadow:0 0 0 0 var(--ok)}100%{box-shadow:0 0 0 10px transparent}}@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:root{--bg:#f3f1ff;--card:#fff;--ink:#1a1537;--mute:#6b6590;--line:#e2ddf7;--pwv:#5b3df5;--rain:#e0287a;--ok:#0e9f77;--bad:#d92d4b;--g1:#5b3df5;--g2:#e0287a}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0a24;--card:#17133a;--ink:#f1eeff;--mute:#a49fcf;--line:#2d2763;--pwv:#8f7bff;--rain:#ff6fa8;--ok:#4be3b5;--bad:#ff7a8f;--g1:#b3a4ff;--g2:#ff9ccb}}
+:root[data-theme="dark"]{--bg:#0d0a24;--card:#17133a;--ink:#f1eeff;--mute:#a49fcf;--line:#2d2763;--pwv:#8f7bff;--rain:#ff6fa8;--ok:#4be3b5;--bad:#ff7a8f;--g1:#b3a4ff;--g2:#ff9ccb}
+body{font-family:"DM Sans",system-ui,sans-serif;background:var(--bg);position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(620px 420px at 8% -5%,color-mix(in srgb,var(--pwv) 30%,transparent),transparent),radial-gradient(520px 400px at 98% 8%,color-mix(in srgb,var(--rain) 24%,transparent),transparent),radial-gradient(600px 400px at 50% 110%,color-mix(in srgb,var(--ok) 16%,transparent),transparent)}
+main{position:relative;padding-top:28px}
+h1,h2,.big,.hero .alert b,.cmx b,#gt{font-family:"Space Grotesk",system-ui,sans-serif!important}
+h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.035em;font-weight:700;line-height:1.05}h2{font-size:20px;letter-spacing:-.01em;font-weight:700}
+.sub{font-size:17px;margin:6px 0 12px}
+.chip{display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,transparent);font-size:13px;margin:0 8px 8px 0}
+#th{position:absolute;top:24px;right:16px;width:42px;height:42px;padding:0;border-radius:50%;font-size:18px}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--card) 70%,transparent);backdrop-filter:blur(12px);width:fit-content;max-width:100%;margin:8px 0 18px}
+nav button,.btn,select{font-family:"DM Sans",system-ui,sans-serif;font-weight:700;border-radius:999px;transition:transform .15s,box-shadow .2s,background .2s}
+nav button{border:0;background:transparent;padding:9px 18px}nav button:hover,.btn:hover{transform:translateY(-1px)}
+nav button[aria-selected="true"],.btn.p{background:linear-gradient(135deg,#6a4dff,#e0287a);color:#fff;border:0;box-shadow:0 8px 22px -8px #6a4dff}
+.btn{padding:10px 18px}
+.c{background:color-mix(in srgb,var(--card) 80%,transparent);backdrop-filter:blur(14px);border-radius:20px;padding:18px}
+.c:hover{box-shadow:0 14px 34px -14px color-mix(in srgb,var(--pwv) 55%,transparent)}
+.big{font-size:clamp(24px,3vw,33px);letter-spacing:-.02em;overflow-wrap:anywhere;background:linear-gradient(120deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{border-radius:28px;padding:28px 30px;background:radial-gradient(circle at 12% 15%,#6a4dff 0,transparent 42%),radial-gradient(circle at 88% 25%,#ff4f9a 0,transparent 38%),radial-gradient(circle at 55% 115%,#16d3ee 0,transparent 45%),#140f3a;background-size:200% 200%;box-shadow:0 24px 60px -24px #6a4dff}
+.hero.r{background-image:radial-gradient(circle at 12% 15%,#3b2a8f 0,transparent 42%),radial-gradient(circle at 88% 25%,#c1135f 0,transparent 40%),radial-gradient(circle at 55% 115%,#0b5a78 0,transparent 45%)}
+.hero .alert{font-size:16px}.hero .alert b{font-size:clamp(28px,4vw,38px);letter-spacing:-.03em;line-height:1.1}
+#sky{border-radius:50%;background:rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+#gr{stroke:#5df2d0!important;filter:drop-shadow(0 0 6px rgba(93,242,208,.7))}.hero.r #gr{stroke:#ff8fc0!important;filter:drop-shadow(0 0 6px rgba(255,143,192,.7))}
+.leg span{padding:3px 11px;border:1px solid var(--line);border-radius:999px}
+.drop{border:2px dashed color-mix(in srgb,var(--pwv) 55%,transparent);border-radius:26px;padding:36px 20px;background:color-mix(in srgb,var(--pwv) 7%,transparent);transition:transform .2s,background .2s}
+.drop::before{content:"☁";display:block;font-size:38px;line-height:1.2}.drop.on{background:color-mix(in srgb,var(--pwv) 18%,transparent);transform:scale(1.01);border-color:var(--rain)}
+.drop p b{font-size:19px;font-family:"Space Grotesk",sans-serif}
+input[type=number]{border-radius:14px;padding:11px;border-color:var(--line)}input[type=number]:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--pwv) 25%,transparent)}
+.tw{border-radius:20px;background:color-mix(in srgb,var(--card) 80%,transparent)}th{background:var(--card)}tr:hover td{background:color-mix(in srgb,var(--pwv) 9%,transparent)}.rw td{background:color-mix(in srgb,var(--rain) 13%,transparent)}
+.cmx{border-radius:16px}.cmx:not(.bad){background:color-mix(in srgb,var(--ok) 13%,transparent)}.cmx.bad{background:color-mix(in srgb,var(--bad) 13%,transparent)}
+pre{border-radius:16px}
+</style></head><body><main>
+<button class="btn" id="th" aria-label="Switch between light and dark theme">◐</button><h1>GNSS·METEO <span class="dot" title="Simulation running"></span></h1>
+<p class="sub">Turn satellite signal delay into a rain forecast.</p><div><span class="chip">📍 ADCET Ashta</span><span class="chip">16.95° N, 74.41° E</span><span class="chip">560 m elevation</span><span class="chip">📡 GNSS + RTL-SDR</span></div>
+<nav role="tablist"><button role="tab" data-t="live" aria-selected="true">⚡ Live</button><button role="tab" data-t="batch" aria-selected="false">📂 Upload CSV</button><button role="tab" data-t="calc" aria-selected="false">🎯 Predict</button><button role="tab" data-t="phys" aria-selected="false">📐 Physics</button></nav>
+
+<section id="live">
+<div class="row"><label class="f">Simulated scenario<select id="scn"><option value="monsoon">Monsoon convective build-up</option><option value="squall">Rapid storm inflow</option><option value="clear">Post-monsoon clear sky</option><option value="pre">Pre-monsoon humid</option></select></label><span class="note">A browser cannot read an RTL-SDR dongle directly, so this tab runs a physics simulation. Use Upload CSV for real station data.</span></div>
+<div class="hero"><canvas id="rn"></canvas><div id="al" class="alert"></div><canvas id="sky" width="140" height="140" title="Simulated satellite skyplot"></canvas><svg width="130" height="130" viewBox="0 0 130 130" role="img" aria-label="Rain probability gauge"><circle cx="65" cy="65" r="52" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="10"/><circle id="gr" cx="65" cy="65" r="52" fill="none" stroke="#7dd3fc" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" transform="rotate(-90 65 65)" style="transition:stroke-dashoffset 1s ease,stroke .6s"/><text id="gt" x="65" y="70" text-anchor="middle" fill="#fff" font-size="28" font-family="Fraunces,serif">0%</text><text x="65" y="88" text-anchor="middle" fill="#cfe3ee" font-size="10">rain chance</text></svg></div>
+<div class="grid" id="lc"></div>
+<div class="c"><h2>PWV and rain probability, last 60 readings</h2><canvas id="lch"></canvas><div class="leg"><span><i style="background:var(--pwv)"></i>PWV (mm)</span><span><i style="background:var(--rain)"></i>Rain probability (%)</span></div></div>
+</section>
+
+<section id="batch" hidden>
+<div class="drop" id="dz"><p><b>Drop a weather or GNSS CSV here</b></p><p class="note">Needs a timestamp column plus temp, humidity, pressure, and either ztd or pwv. Missing ztd and pwv are estimated from surface weather. If the file has rain_rate_mmh or rain_flag, accuracy is measured against it.</p><input type="file" id="fi" accept=".csv,text/csv"> <button class="btn" id="smp">Use built-in 72 h sample</button></div>
+<p id="msg" class="note"></p>
+<div id="out" hidden>
+<div class="grid" id="sm"></div>
+<div class="grid" id="vl"></div>
+<div class="c"><h2>PWV and rain probability</h2><canvas id="c1"></canvas><div class="leg"><span><i style="background:var(--pwv)"></i>PWV (mm)</span><span><i style="background:var(--rain)"></i>Rain probability (%)</span></div></div>
+<div class="c" style="margin-top:12px"><h2>Delay split: ZTD = ZHD + ZWD</h2><canvas id="c2"></canvas><div class="leg"><span><i style="background:var(--ok)"></i>ZHD (m)</span><span><i style="background:var(--pwv)"></i>ZWD (m)</span></div></div>
+<div id="vx" hidden><div class="c" style="margin-top:12px"><h2 id="c3t">Predicted vs observed rain</h2><canvas id="c3"></canvas><div class="leg"><span><i style="background:var(--ok)"></i>Observed</span><span><i style="background:var(--rain)"></i>Predicted</span></div></div><div class="grid" style="margin-top:12px"><div class="c"><h2>Confusion matrix</h2><div id="cm" class="cmg"></div></div><div class="c"><h2>ROC curve</h2><canvas id="roc"></canvas></div></div><div class="row"><button class="btn" id="rf">Fit model to this file (70% train, 30% test)</button><span class="note" id="rfn">Refits the rain model on your rows and reports accuracy on the held-out last 30%.</span></div></div>
+<div class="row" style="margin-top:12px"><h2 style="margin:0">Prediction log</h2><button class="btn p" id="ex">Export predictions CSV</button></div>
+<div class="tw"><table id="tb"></table></div><p class="note" id="tn"></p>
+</div></section>
+
+<section id="calc" hidden>
+<div class="grid" id="ci"></div>
+<div class="row"><button class="btn p" id="go">Compute prediction</button><span class="note">Pressure change over 3 h is taken as 0 here.</span></div>
+<div class="grid" id="co"></div></section>
+
+<section id="phys" hidden>
+<div class="c"><h2>How each number is computed</h2>
+<pre>1. ZHD = 0.0022768 × Ps / (1 − 0.00266 cos 2φ − 0.00028 H)     H in km
+2. ZWD = ZTD − ZHD
+3. Tm  = 70.2 + 0.72 × Ts(K)                                     Bevis
+4. Π   = 10⁶ / [ρw Rv (k3/Tm + k2′)·0.01]   ρw 1000, Rv 461.5, k3 3.739e5, k2′ 22.1
+5. PWV = Π × ZWD × 1000                                          mm
+6. Surface-only fallback: ZWD = 0.002277 (1255/T + 0.05) e
+7. Rain probability = logistic(PWV, PWV change per hour, RH, 3 h pressure change, temperature)
+8. Rain rate = linear fit, applied when probability ≥ 50%</pre>
+<p class="note">The rain model was fitted on the synthetic Ashta dataset supplied with this project. Accuracy figures appear only when your uploaded file contains observed rain, so they are never invented. For a report, refit the coefficients on real RTKLIB ZTD and IMD rain-gauge data.</p></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),LAT=16.95,HK=0.56;
+const M={m:[40.473,-0.001,55.864,0.004,27.88],s:[5.803,1.937,7.656,1.704,2.82],w:[0.786,-0.651,1.978,0.111,-0.454],b:-3.879,rb:4.177,rw:[4.344,0.981,-1.887,0.794,1.015]};
+const sg=x=>1/(1+Math.exp(-x));
+function physics(T,P,rh,ztd,pwv){
+ const Tk=T+273.15,Tm=70.2+0.72*Tk,Pi=1e6/(1000*461.5*(3.739e5/Tm+22.1)*0.01);
+ const es=6.112*Math.exp(17.62*T/(243.12+T)),e=rh/100*es,lg=Math.log(e/6.112),dew=243.12*lg/(17.62-lg);
+ const zhd=0.0022768*P/(1-0.00266*Math.cos(2*LAT*Math.PI/180)-0.00028*HK);
+ let zwd,src;
+ if(isFinite(ztd)){zwd=ztd-zhd;src="ZTD"}else if(isFinite(pwv)){zwd=pwv/(Pi*1000);src="PWV"}else{zwd=0.002277*(1255/Tk+0.05)*e;src="surface estimate"}
+ return {zhd,zwd,ztd:zhd+zwd,pwv:Pi*zwd*1000,Tm,Pi,e,dew,src};
+}
+function predict(pwv,dp,rh,dp3,T){
+ const x=[pwv,dp,rh,dp3,T],z=x.map((v,i)=>(v-M.m[i])/M.s[i]);
+ const prob=sg(M.b+z.reduce((a,v,i)=>a+v*M.w[i],0));
+ const rate=prob>=.5?Math.max(0,M.rb+z.reduce((a,v,i)=>a+v*M.rw[i],0)):0;
+ const cond=prob<.2?"Clear or dry":prob<.5?"Cloudy, rain unlikely":rate<2.5?"Light rain":rate<10?"Moderate rain":"Heavy rain";
+ return {prob:prob*100,rate,cond};
+}
+const f=(v,d=2)=>isFinite(v)?v.toFixed(d):"–";
+function card(l,v,s){return `<div class="c"><div class="l">${l}</div><div class="big">${v}</div><small>${s||""}</small></div>`}
+function chart(cv,series,n){
+ const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
+ const g=cv.getContext("2d");g.scale(d,d);const st=getComputedStyle(document.documentElement);
+ const col=k=>st.getPropertyValue(k).trim(),pad=34;g.font="11px sans-serif";
+ g.strokeStyle=col("--line");g.fillStyle=col("--mute");
+ for(let i=0;i<=4;i++){const y=8+(h-24)*i/4;g.beginPath();g.moveTo(pad,y);g.lineTo(w-6,y);g.stroke()}
+ series.forEach((s,k)=>{
+  const lo=s.min,hi=s.max;g.strokeStyle=col(s.c);g.lineWidth=2;g.beginPath();
+  s.d.forEach((v,i)=>{const x=pad+(w-pad-6)*i/Math.max(1,n-1),y=8+(h-24)*(1-(v-lo)/((hi-lo)||1));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+  g.fillStyle=col(s.c);g.textAlign=k?"right":"left";g.fillText(f(hi,s.dp),k?w-8:2,14);g.fillText(f(lo,s.dp),k?w-8:2,h-18)});
+}
+const rng=a=>[Math.min(...a),Math.max(...a)];
+/* tabs */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x==b));
+ ["live","batch","calc","phys"].forEach(id=>$("#"+id).hidden=id!=b.dataset.t);
+ if(b.dataset.t=="live")drawLive();if(b.dataset.t=="batch"&&R)drawBatch();});
+/* live simulation */
+const TG={monsoon:52,squall:60,clear:28,pre:42};let ph=40,H=[];
+function tick(){
+ const tg=TG[$("#scn").value],sp=$("#scn").value=="squall"?.12:.05;
+ ph+=(tg-ph)*sp+(Math.random()-.5)*.9;ph=Math.max(15,Math.min(68,ph));
+ const ex=Math.max(0,ph-38),T=28.5-.25*ex+(Math.random()-.5)*.3,P=952-.12*ex+(Math.random()-.5)*.3,
+  rh=Math.min(99,52+.9*(ph-38)+(ph>46?6:0)),
+  zwd0=physics(T,P,rh,NaN,ph),ztd=zwd0.zhd+ph/(zwd0.Pi*1000);
+ const p=physics(T,P,rh,ztd),pr=(k)=>H.length>k?H[H.length-k]:null;
+ const a=pr(6),b=pr(18),dp=a?p.pwv-a.pwv:0,dp3=b?P-b.P:0,r=predict(p.pwv,dp,rh,dp3,T);
+ H.push({pwv:p.pwv,prob:r.prob,P});if(H.length>60)H.shift();L={p,T,P,rh,dp,r};drawLive();
+}
+let L=null;
+function drawLive(){
+ if(!L||$("#live").hidden)return;const {p,T,P,rh,dp,r}=L;
+ $("#al").className="alert";$("#al").parentNode.classList.toggle("r",r.prob>=50);window.RP=r.prob;$("#gr").style.strokeDashoffset=326.7*(1-r.prob/100);$("#gr").style.stroke=r.prob>=50?"#fdba74":"#7dd3fc";$("#gt").textContent=f(r.prob,0)+"%";
+ $("#al").innerHTML=`<b>${r.prob>=50?"Rain likely":r.prob>=20?"Moisture building":"Dry conditions"}</b><br>${r.cond}. PWV ${dp>=0?"rose":"fell"} ${f(Math.abs(dp),1)} mm over the last hour.`;
+ $("#lc").innerHTML=card("Precipitable water vapour",f(p.pwv,1)+" mm",`${dp>=0?"+":""}${f(dp,1)} mm/h`)+card("Rain probability",f(r.prob,0)+" %","logistic nowcast")+card("Rain rate",f(r.rate,1)+" mm/h",r.cond)+card("Total delay (ZTD)",f(p.ztd,4)+" m",`ZHD ${f(p.zhd,3)} + ZWD ${f(p.zwd,3)}`)+card("Surface weather",f(T,1)+" °C",`${f(P,1)} hPa, RH ${f(rh,0)} %`)+card("Dew point",f(p.dew,1)+" °C",`Tm ${f(p.Tm,1)} K, Π ${f(p.Pi,4)}`);
+ chart($("#lch"),[{d:H.map(h=>h.pwv),...(()=>{const r=rng(H.map(h=>h.pwv));return{min:r[0]-1,max:r[1]+1}})(),c:"--pwv",dp:1},{d:H.map(h=>h.prob),min:0,max:100,c:"--rain",dp:0}],H.length);
+}
+$("#scn").onchange=()=>{H=[]};setInterval(tick,1500);tick();
+/* batch */
+let R=null;
+function parse(txt){
+ const ls=txt.trim().split(/\r?\n/);if(ls.length<3)throw Error("The file needs a header row and at least two data rows.");
+ const hd=ls[0].split(",").map(s=>s.trim().toLowerCase().replace(/[^a-z0-9_]/g,"")),
+  ix=(...n)=>{for(const k of n){const i=hd.indexOf(k);if(i>=0)return i}return -1};
+ const c={ts:ix("timestamp","time","datetime","date"),T:ix("temp","temperature","tempc","temperature_c","t"),rh:ix("humidity","rh"),P:ix("pressure","press","ps","pressure_hpa"),ztd:ix("ztd"),pwv:ix("pwv"),y:ix("rain_rate_mmh","rainfall","rain_mm_h","rain"),yf:ix("rain_flag")};
+ const miss=["T","rh","P"].filter(k=>c[k]<0).map(k=>({T:"temp",rh:"humidity",P:"pressure"})[k]);
+ if(miss.length)throw Error("Missing column(s): "+miss.join(", ")+". Found: "+hd.join(", "));
+ const rows=ls.slice(1).map(l=>l.split(",")).filter(r=>r.length>=hd.length-1);
+ const num=(r,i)=>i<0||r[i]===undefined||r[i].trim()===""?NaN:+r[i];
+ const D=rows.map((r,i)=>({ts:c.ts>=0?r[c.ts].trim():String(i+1),t:c.ts>=0?Date.parse(r[c.ts].trim().replace(" ","T")):NaN,T:num(r,c.T),rh:num(r,c.rh),P:num(r,c.P),ztd:num(r,c.ztd),pwv:num(r,c.pwv),y:num(r,c.y),yf:num(r,c.yf)}));
+ const bad=D.findIndex(d=>![d.T,d.rh,d.P].every(isFinite));
+ if(bad>=0)throw Error("Row "+(bad+2)+" has a non-numeric temp, humidity or pressure value.");
+ const df=[];for(let i=1;i<D.length;i++)if(isFinite(D[i].t-D[i-1].t))df.push((D[i].t-D[i-1].t)/36e5);
+ df.sort((a,b)=>a-b);const dt=df.length&&df[df.length>>1]>0?df[df.length>>1]:1;
+ D.forEach(d=>Object.assign(d,physics(d.T,d.P,d.rh,d.ztd,d.pwv)));
+ const l1=Math.max(1,Math.round(1/dt)),l3=Math.max(1,Math.round(3/dt));
+ D.forEach((d,i)=>{d.dp=i>=l1?(d.pwv-D[i-l1].pwv)/(l1*dt):0;d.dp3=i>=l3?d.P-D[i-l3].P:0;Object.assign(d,predict(d.pwv,d.dp,d.rh,d.dp3,d.T))});
+ return {D,dt,c,src:D[0].src};
+}
+function auc(y,p){const a=y.map((v,i)=>[p[i],v]).sort((u,v)=>u[0]-v[0]);let rs=0,n1=0;a.forEach((v,i)=>{if(v[1]){rs+=i+1;n1++}});const n0=a.length-n1;return n1&&n0?(rs-n1*(n1+1)/2)/(n1*n0):NaN}
+function load(txt,name){
+ try{R=parse(txt)}catch(e){R=null;$("#out").hidden=true;$("#msg").innerHTML=`<span class="err">${e.message}</span>`;return}
+ const {D,dt,c,src}=R;$("#msg").textContent=`${name}: ${D.length} rows. Water vapour derived from ${src}${src=="surface estimate"?" (less accurate, add ztd or pwv for best results)":""}.`;
+ $("#out").hidden=false;
+ const cum=D.reduce((a,d)=>a+d.rate*dt,0),sp=isFinite(D[0].t)?((D[D.length-1].t-D[0].t)/36e5).toFixed(1)+" h":"–";
+ $("#sm").innerHTML=card("Records",D.length,"step "+f(dt*60,0)+" min")+card("Time span",sp,"")+card("Average PWV",f(D.reduce((a,d)=>a+d.pwv,0)/D.length,1)+" mm","")+card("Peak rain probability",f(Math.max(...D.map(d=>d.prob)),1)+" %","")+card("Max rain rate",f(Math.max(...D.map(d=>d.rate)),1)+" mm/h","")+card("Projected rain total",f(cum,1)+" mm","");
+ const hasY=c.y>=0||c.yf>=0;let v="";R.cm=null;
+ if(hasY){
+  const ok=D.filter(d=>isFinite(c.yf>=0?d.yf:d.y)),yt=ok.map(d=>c.yf>=0?d.yf:+(d.y>=0.5)),pp=ok.map(d=>d.prob/100);
+  let tp=0,fp=0,fn=0,tn=0;yt.forEach((y,i)=>{const p=pp[i]>=.5;y&&p?tp++:!y&&p?fp++:y?fn++:tn++});R.cm=[tp,fp,fn,tn];R.yt=yt;R.pp=pp;
+  const pr=tp/((tp+fp)||1),rc=tp/((tp+fn)||1);
+  v=card("Accuracy vs observed",f((tp+tn)/yt.length*100,1)+" %",`${yt.length} labelled rows`)+card("F1 score",f(2*pr*rc/((pr+rc)||1),3),`precision ${f(pr,2)}, recall ${f(rc,2)}`)+card("ROC AUC",f(auc(yt,pp),3),"");
+  if(c.y>=0){const m=ok.filter(d=>isFinite(d.y));v+=card("Rain rate MAE",f(m.reduce((a,d)=>a+Math.abs(d.y-d.rate),0)/m.length,2)+" mm/h","")}
+ }else v=`<div class="c note" style="grid-column:1/-1">No observed rain column found, so accuracy is not shown. Add rain_rate_mmh or rain_flag to validate.</div>`;
+ $("#vl").innerHTML=v;
+ const rows=D.slice(0,500).map((d,i)=>`<tr class="${d.prob>=50?"rw":""}"><td>${i+1}</td><td>${d.ts}</td><td>${f(d.T,1)}</td><td>${f(d.rh,0)}</td><td>${f(d.P,1)}</td><td>${f(d.zhd,4)}</td><td>${f(d.zwd,4)}</td><td>${f(d.ztd,4)}</td><td>${f(d.pwv,1)}</td><td>${f(d.dp,2)}</td><td>${f(d.prob,1)}</td><td>${f(d.rate,1)}</td><td>${d.cond}</td></tr>`).join("");
+ $("#tb").innerHTML=`<tr><th>#</th><th>Timestamp</th><th>Temp °C</th><th>RH %</th><th>Press hPa</th><th>ZHD m</th><th>ZWD m</th><th>ZTD m</th><th>PWV mm</th><th>PWV Δ/h</th><th>Rain %</th><th>Rate mm/h</th><th>Condition</th></tr>`+rows;
+ $("#tn").textContent=D.length>500?"Showing the first 500 rows. The export contains all rows.":"";
+ drawBatch();
+}
+function drawBatch(){
+ const D=R.D,n=D.length,pw=D.map(d=>d.pwv),[a,b]=rng(pw);
+ chart($("#c1"),[{d:pw,min:a-1,max:b+1,c:"--pwv",dp:1},{d:D.map(d=>d.prob),min:0,max:100,c:"--rain",dp:0}],n);
+ const zh=D.map(d=>d.zhd),zw=D.map(d=>d.zwd),[z0,z1]=rng(zh),[w0,w1]=rng(zw);
+ chart($("#c2"),[{d:zh,min:z0-.001,max:z1+.001,c:"--ok",dp:3},{d:zw,min:w0-.01,max:w1+.01,c:"--pwv",dp:3}],n);
+}
+$("#fi").onchange=e=>{const fl=e.target.files[0];if(fl)fl.text().then(t=>load(t,fl.name))};
+const dz=$("#dz");["dragover","dragenter"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("on")}));
+["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("on")}));
+dz.addEventListener("drop",e=>{const fl=e.dataTransfer.files[0];if(fl)fl.text().then(t=>load(t,fl.name))});
+$("#smp").onclick=()=>{let s="timestamp,temp,humidity,pressure,ztd\n",p=36;const t0=Date.UTC(2026,6,1);
+ for(let i=0;i<72;i++){const hr=i%24,tg=(i>=30&&i<42)?58:36+3*Math.sin((hr-15)/24*6.283);p+=(tg-p)*.3;
+  const ex=Math.max(0,p-38),T=28.5+3*Math.sin((hr-9)/24*6.283)-.25*ex,P=952-.12*ex,rh=Math.min(99,52+.9*(p-38)+(p>46?6:0)),q=physics(T,P,rh,NaN,p);
+  s+=`${new Date(t0+i*36e5).toISOString().slice(0,19).replace("T"," ")},${T.toFixed(2)},${rh.toFixed(1)},${P.toFixed(2)},${(q.zhd+p/(q.Pi*1000)).toFixed(4)}\n`}
+ load(s,"sample.csv")};
+$("#ex").onclick=()=>{const h="timestamp,temp,humidity,pressure,zhd,zwd,ztd,pwv,pwv_delta_1h,rain_prob_pct,rain_rate_mmh,condition\n",
+ b=R.D.map(d=>[d.ts,f(d.T),f(d.rh,1),f(d.P),f(d.zhd,4),f(d.zwd,4),f(d.ztd,4),f(d.pwv),f(d.dp),f(d.prob,1),f(d.rate,2),d.cond].join(",")).join("\n"),
+ a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(h+b);a.download="predictions.csv";a.click()};
+/* calculator */
+const CI=[["T","Temperature (°C)",28.41],["P","Pressure (hPa)",952.04],["rh","Relative humidity (%)",78.3],["ztd","Zenith total delay (m)",2.5076],["dp","PWV change in 1 h (mm/h)",1.8]];
+$("#ci").innerHTML=CI.map(x=>`<label class="f">${x[1]}<input type="number" step="any" id="i_${x[0]}" value="${x[2]}"></label>`).join("");
+$("#go").onclick=()=>{const v=k=>parseFloat($("#i_"+k).value);
+ if(CI.some(x=>!isFinite(v(x[0])))){$("#co").innerHTML=`<div class="c err" style="grid-column:1/-1">Enter a number in every field.</div>`;return}
+ const p=physics(v("T"),v("P"),v("rh"),v("ztd")),r=predict(p.pwv,v("dp"),v("rh"),0,v("T"));
+ $("#co").innerHTML=card("PWV",f(p.pwv,2)+" mm",`ZWD ${f(p.zwd,4)} m`)+card("Rain probability",f(r.prob,1)+" %","")+card("Rain rate",f(r.rate,1)+" mm/h","")+card("Condition",r.cond,"")+(p.zwd<0?`<div class="c err" style="grid-column:1/-1">ZTD is below the hydrostatic delay for this pressure, so the wet delay is negative. Check the inputs.</div>`:"")};
+$("#go").click();
+addEventListener("resize",()=>{drawLive();if(R&&!$("#batch").hidden)drawBatch()});
+/* ---- visuals, validation, refit ---- */
+var RM=matchMedia("(prefers-reduced-motion:reduce)").matches,RP=0,drops=[];
+function chart(cv,series,n){
+ const B=["c1","c2","c3"].includes(cv.id),o={};
+ series.forEach((s,j)=>{s.name=s.name||(cv.id=="c2"?["ZHD","ZWD"]:["PWV","Rain %"])[j];if(s.fill==null)s.fill=j==0});
+ if(B){o.labels=R.D.map(d=>d.ts);if(cv.id!="c2")o.shade=R.D.map(d=>d.prob>=50);o.anim=cv._k!==R.D;cv._k=R.D}
+ cv._c={series,n,o};
+ if(!cv._b){cv._b=1;cv.onpointermove=e=>{const r=cv.getBoundingClientRect();cv._h=Math.max(0,Math.min(cv._c.n-1,Math.round((e.clientX-r.left-34)/(r.width-42)*(cv._c.n-1))));paint(cv,1,cv._h)};cv.onpointerleave=()=>{cv._h=null;paint(cv,1,null)}}
+ const t0=performance.now(),dur=o.anim&&!RM?900:0;
+ (function s(t){const k=dur?Math.min(1,(t-t0)/dur):1;paint(cv,1-Math.pow(1-k,3),cv._h);if(k<1)requestAnimationFrame(s)})(t0);
+}
+function paint(cv,k,hi){
+ const {series,n,o}=cv._c,d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
+ const g=cv.getContext("2d");g.scale(d,d);const st=getComputedStyle(document.documentElement),col=q=>st.getPropertyValue(q).trim(),pad=34,
+ X=i=>pad+(w-pad-8)*i/Math.max(1,n-1),Y=(v,s)=>8+(h-26)*(1-(v-s.min)/((s.max-s.min)||1));
+ g.font="11px sans-serif";g.strokeStyle=col("--line");
+ for(let i=0;i<=4;i++){const y=8+(h-26)*i/4;g.beginPath();g.moveTo(pad,y);g.lineTo(w-8,y);g.stroke()}
+ if(o.shade){g.fillStyle=col("--rain");g.globalAlpha=.13;o.shade.forEach((s,i)=>{if(s)g.fillRect(X(i)-(w-pad)/n/2,8,(w-pad)/n,h-26)});g.globalAlpha=1}
+ const m=Math.max(1,Math.floor(n*k));
+ series.forEach((s,j)=>{g.strokeStyle=col(s.c);g.lineWidth=2;g.lineJoin="round";g.beginPath();
+  for(let i=0;i<m;i++){const x=X(i),y=Y(s.d[i],s);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  if(s.fill&&m>1){g.lineTo(X(m-1),h-18);g.lineTo(X(0),h-18);g.closePath();g.fillStyle=col(s.c);g.globalAlpha=.14;g.fill();g.globalAlpha=1}
+  g.fillStyle=col(s.c);g.textAlign=j?"right":"left";g.fillText(f(s.max,s.dp),j?w-10:2,14);g.fillText(f(s.min,s.dp),j?w-10:2,h-20)});
+ g.textAlign="left";
+ if(hi!=null&&hi<m){const x=X(hi);g.strokeStyle=col("--mute");g.setLineDash([4,3]);g.beginPath();g.moveTo(x,8);g.lineTo(x,h-18);g.stroke();g.setLineDash([]);
+  const tx=[o.labels?o.labels[hi]:"Reading "+(hi+1),...series.map(s=>s.name+" "+f(s.d[hi],s.dp))],bw=Math.max(...tx.map(s=>g.measureText(s).width))+14,bx=x+bw+8>w?x-bw-8:x+8;
+  g.fillStyle=col("--card");g.strokeStyle=col("--line");g.fillRect(bx,12,bw,tx.length*15+8);g.strokeRect(bx,12,bw,tx.length*15+8);g.fillStyle=col("--ink");tx.forEach((s,i)=>g.fillText(s,bx+7,28+i*15));
+  series.forEach(s=>{g.fillStyle=col(s.c);g.beginPath();g.arc(x,Y(s.d[hi],s),4,0,7);g.fill()})}
+}
+function extras(){
+ const vx=$("#vx");vx.hidden=!R.cm;if(!R.cm)return;const [tp,fp,fn,tn]=R.cm,D=R.D,hasR=R.c.y>=0;
+ $("#cm").innerHTML=`<div class="cmx"><b>${tp}</b><span>Rain predicted and observed</span></div><div class="cmx bad"><b>${fp}</b><span>False alarms</span></div><div class="cmx bad"><b>${fn}</b><span>Missed rain</span></div><div class="cmx"><b>${tn}</b><span>Dry predicted and observed</span></div>`;
+ $("#c3t").textContent=hasR?"Predicted vs observed rain rate (mm/h)":"Rain probability vs observed rain (observed shown as 0 or 100)";
+ const ob=D.map(d=>hasR?(isFinite(d.y)?d.y:0):(isFinite(d.yf)?d.yf*100:0)),pd=D.map(d=>hasR?d.rate:d.prob),mx=Math.max(1,...ob,...pd);
+ chart($("#c3"),[{d:ob,min:0,max:mx,c:"--ok",dp:1,name:"Observed",fill:true},{d:pd,min:0,max:mx,c:"--rain",dp:1,name:"Predicted",fill:false}],D.length);
+ const cv=$("#roc"),pts=[];
+ for(let t=1;t>=0;t-=.02){let a=0,b=0,P=0,N=0;R.yt.forEach((y,i)=>{y?P++:N++;if(R.pp[i]>=t)y?a++:b++});pts.push([b/(N||1),a/(P||1)])}pts.push([1,1]);
+ const t0=performance.now(),dur=cv._k!==R.D&&!RM?1000:0;cv._k=R.D;
+ (function s(t){const k=dur?Math.min(1,(t-t0)/dur):1,d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*d;cv.height=h*d;
+  const g=cv.getContext("2d");g.scale(d,d);const st=getComputedStyle(document.documentElement),col=q=>st.getPropertyValue(q).trim(),p=30,X=v=>p+(w-p-10)*v,Y=v=>h-24-(h-34)*v;
+  g.strokeStyle=col("--line");g.strokeRect(p,10,w-p-10,h-34);g.setLineDash([4,3]);g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(1),Y(1));g.stroke();g.setLineDash([]);
+  const m=Math.max(2,Math.floor(pts.length*k));g.beginPath();pts.slice(0,m).forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.strokeStyle=col("--pwv");g.lineWidth=2.5;g.stroke();
+  g.lineTo(X(pts[m-1][0]),Y(0));g.lineTo(X(0),Y(0));g.fillStyle=col("--pwv");g.globalAlpha=.13;g.fill();g.globalAlpha=1;
+  g.fillStyle=col("--mute");g.font="11px sans-serif";g.fillText("False alarm rate",X(.35),h-6);g.fillText("Hit rate",2,18);g.fillStyle=col("--ink");g.font="600 16px Fraunces,serif";g.fillText("AUC "+f(auc(R.yt,R.pp),3),X(.5),Y(.25));
+  if(k<1)requestAnimationFrame(s)})(t0);
+}
+const _db=drawBatch;drawBatch=function(){_db();extras()};
+const _lb=load;let TXT,NM;const M0=JSON.stringify(M);
+load=function(t,n,keep){if(!keep){Object.assign(M,JSON.parse(M0));TXT=t;NM=n}_lb(t,n)};
+function refit(){
+ const {D,c}=R,fl=c.yf>=0,ok=D.map((d,i)=>[d,i]).filter(([d])=>isFinite(fl?d.yf:d.y));
+ if(ok.length<20){$("#rfn").textContent="Need at least 20 labelled rows to fit.";return}
+ const cut=Math.floor(ok.length*.7),fx=d=>[d.pwv,d.dp,d.rh,d.dp3,d.T],yy=d=>fl?d.yf:+(d.y>=.5),tr=ok.slice(0,cut).map(a=>a[0]),J=[0,1,2,3,4],
+  X=tr.map(fx),mu=J.map(j=>X.reduce((a,r)=>a+r[j],0)/X.length),sd=J.map(j=>Math.sqrt(X.reduce((a,r)=>a+(r[j]-mu[j])**2,0)/X.length)||1),
+  Z=X.map(r=>r.map((v,j)=>(v-mu[j])/sd[j])),y=tr.map(yy);
+ let w=[0,0,0,0,0],b=-2;
+ for(let it=0;it<1500;it++){const gw=[0,0,0,0,0];let gb=0;Z.forEach((z,i)=>{const e=sg(b+z.reduce((a,v,j)=>a+v*w[j],0))-y[i];gb+=e;z.forEach((v,j)=>gw[j]+=e*v)});w=w.map((v,j)=>v-.5*(gw[j]/Z.length+.001*v));b-=.5*gb/Z.length}
+ Object.assign(M,{m:mu,s:sd,w,b});
+ if(c.y>=0){const ri=tr.map((d,i)=>i).filter(i=>y[i]&&isFinite(tr[i].y));
+  if(ri.length>5){let rw=[0,0,0,0,0],rb=0;for(let it=0;it<1200;it++){const gw=[0,0,0,0,0];let gb=0;ri.forEach(i=>{const e=rb+Z[i].reduce((a,v,j)=>a+v*rw[j],0)-tr[i].y;gb+=e;Z[i].forEach((v,j)=>gw[j]+=e*v)});rw=rw.map((v,j)=>v-.03*gw[j]/ri.length);rb-=.03*gb/ri.length}Object.assign(M,{rb,rw})}}
+ load(TXT,NM,true);
+ const te=ok.slice(cut).map(a=>R.D[a[1]]);let tp=0,fp=0,fn=0,tn=0;te.forEach(d=>{const p=d.prob>=50,t=yy(d);t&&p?tp++:!t&&p?fp++:t?fn++:tn++});
+ const pr=tp/((tp+fp)||1),rc=tp/((tp+fn)||1);
+ $("#rfn").textContent=`Model refitted on ${cut} rows. Held-out test on the last ${te.length} rows: accuracy ${f((tp+tn)/te.length*100,1)} %, F1 ${f(2*pr*rc/((pr+rc)||1),3)}. The cards above now use this fitted model.`;
+}
+$("#rf").onclick=refit;
+function cu(el){[...el.children].forEach((c,i)=>{c.style.animationDelay=i*70+"ms";const e=c.querySelector(".big");if(!e||RM)return;const m=e.textContent.match(/^(-?[\d.]+)(.*)$/);if(!m)return;const to=+m[1],dp=(m[1].split(".")[1]||"").length,t0=performance.now()+i*70;
+ (function s(t){const k=Math.max(0,Math.min(1,(t-t0)/800));e.textContent=(to*(1-Math.pow(1-k,3))).toFixed(dp)+m[2];if(k<1)requestAnimationFrame(s)})(performance.now())})}
+["#sm","#vl","#co"].forEach(q=>new MutationObserver(()=>cu($(q))).observe($(q),{childList:true}));
+const SATS=Array.from({length:20},(_,i)=>({az:i*18+Math.random()*10,el:15+Math.random()*70,v:.04+Math.random()*.06,c:["#7dd3fc","#fdba74","#86efac","#f0abfc"][i%4]}));
+function anim(){
+ if(!$("#live").hidden){
+  const rn=$("#rn"),w=rn.clientWidth,h=rn.clientHeight,d=devicePixelRatio||1;if(rn.width!=Math.round(w*d)){rn.width=w*d;rn.height=h*d}
+  const g=rn.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  const want=RM?0:Math.round((RP||0)*1.2);while(drops.length<want)drops.push({x:Math.random()*w,y:Math.random()*h,v:5+Math.random()*6});drops.length=Math.min(drops.length,want);
+  g.strokeStyle="rgba(190,225,255,.7)";g.lineWidth=1.2;g.beginPath();drops.forEach(o=>{o.y+=o.v;o.x-=1;if(o.y>h){o.y=-10;o.x=Math.random()*w}g.moveTo(o.x,o.y);g.lineTo(o.x-1.5,o.y+9)});g.stroke();
+  const g2=$("#sky").getContext("2d");g2.clearRect(0,0,140,140);g2.strokeStyle="rgba(255,255,255,.35)";[62,41,20].forEach(r=>{g2.beginPath();g2.arc(70,70,r,0,7);g2.stroke()});
+  g2.beginPath();g2.moveTo(8,70);g2.lineTo(132,70);g2.moveTo(70,8);g2.lineTo(70,132);g2.stroke();
+  SATS.forEach(s=>{if(!RM)s.az=(s.az+s.v)%360;const r=62*(1-s.el/90),a=s.az*Math.PI/180;g2.fillStyle=s.c;g2.beginPath();g2.arc(70+r*Math.sin(a),70-r*Math.cos(a),3.5,0,7);g2.fill()})}
+ requestAnimationFrame(anim)}
+requestAnimationFrame(anim);
+$("#th").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";drawLive();if(R&&!$("#batch").hidden)drawBatch()};
+</script></body></html>
